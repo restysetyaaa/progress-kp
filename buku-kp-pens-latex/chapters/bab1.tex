@@ -1,0 +1,73 @@
+%============================================================
+% BAB 1: PENDAHULUAN
+%   1.1 Latar Belakang
+%   1.2 Rumusan Masalah
+%   1.3 Batasan Masalah
+%   1.4 Tujuan
+%   1.5 Manfaat
+%   1.6 Sistematika Penulisan
+%============================================================
+\chapter{PENDAHULUAN}
+
+\section{Latar Belakang}
+
+Perkembangan industri perdagangan elektronik (\textit{e-commerce}) di Indonesia mengalami pertumbuhan yang sangat pesat, mendorong para pelaku usaha ritel dan distributor untuk mengoperasikan berbagai saluran penjualan secara bersamaan (\textit{multi-channel/omnichannel}). Pengelolaan operasional bisnis multikanal yang mencakup sinkronisasi pesanan dari berbagai platform lokapasar (\textit{marketplace}), pembaruan data persediaan barang secara terpusat, pengadaan barang, serta pembukuan keuangan manual kerap menimbulkan kompleksitas operasional yang tinggi. Untuk mengatasi permasalahan tersebut, dibutuhkan sistem \textit{Enterprise Resource Planning} (ERP) yang mampu mengintegrasikan seluruh proses bisnis hulu ke hilir ke dalam satu kesatuan data yang terpadu \cite{monk2012}.
+
+\NamaPerusahaan\ (KOTAKIN GROUP) mengembangkan sebuah sistem ERP komprehensif bernama OlshopERP. OlshopERP merupakan platform perangkat lunak berbasis web yang dirancang khusus untuk memfasilitasi kebutuhan operasional pedagang daring (\textit{merchant}), operator pergudangan (\textit{warehouse}), dan divisi akuntansi keuangan. Sistem ini mencakup lebih dari 120 menu dan fitur fungsional yang terbagi ke dalam modul-modul bisnis utama, antara lain modul \textit{OmniChannel} (pengikatan toko, sinkronisasi pesanan, dan manajemen pemilihan barang/\textit{wave picking}), modul \textit{SupplyChain} (manajemen data produk induk, varian, \textit{random} SKU, tata kelola multi-gudang, mutasi stok, hingga pengadaan barang), modul penentuan harga (\textit{Pricelist} dan \textit{Category Price}), serta modul \textit{Accounting} (penerbitan faktur penjualan dan pembelian, rekonsiliasi pembayaran piutang dan utang, penjurnalan otomatis, hingga penyusunan laporan laba rugi).
+
+Dari aspek arsitektur perangkat lunak, OlshopERP dibangun menggunakan \textit{framework} Laravel dengan pendekatan arsitektur modular (\textit{modular architecture}) pada sisi \textit{backend} serta Vue.js pada sisi \textit{frontend}. Mengingat volume transaksi penjualan \textit{e-commerce} yang berlangsung terus-menerus selama 24 jam sehari dan 7 hari seminggu, sistem mengandalkan Redis yang dikelola dan dipantau melalui Laravel Horizon untuk mengeksekusi antrean tugas latar belakang (\textit{background jobs}) \cite{laravel_docs}. Tugas-tugas asinkron ini mencakup penarikan pesanan massal dari antarmuka pemrograman aplikasi (\textit{Application Programming Interface} / API) lokapasar, penghitungan mutasi stok ribuan \textit{Stock Keeping Unit} (SKU), hingga kompilasi dokumen faktur dan label pengiriman secara massal. Karakteristik sistem terdistribusi ini menuntut tingkat keandalan (\textit{high reliability}) dan konsistensi data yang sangat tinggi.
+
+Kegagalan sistem atau timbulnya galat (\textit{bug}) pada modul-modul inti OlshopERP membawa konsekuensi risiko operasional dan finansial yang sangat fatal bagi para pengguna \cite{sommerville2016}. Sebagai contoh, apabila terjadi desinkronisasi pada modul \textit{Product} atau kegagalan pemrosesan antrean mutasi stok pada modul \textit{SupplyChain}, risiko penjualan melampaui stok fisik (\textit{overselling}) tidak dapat dihindari. Hal tersebut berujung pada pembatalan pesanan sepihak, rusaknya reputasi toko di mata konsumen, serta penalti poin pelanggaran dari pihak lokapasar. Sementara itu, galat pada modul \textit{Order} dapat melumpuhkan operasional fisik pemilihan dan pengepakan barang di gudang. Di sisi lain, kesalahan perhitungan diskon pada modul \textit{Pricelist} berpotensi menyebabkan kerugian harga jual di bawah harga modal, serta galat pada modul \textit{Invoice} dan pembayaran dapat menimbulkan selisih saldo piutang (\textit{account receivable}) dan ketidaksesuaian laporan laba rugi perusahaan.
+
+Urgensi penerapan penjaminan mutu perangkat lunak (\textit{Software Quality Assurance} / QA) terbukti sangat nyata melalui data empiris selama masa kerja praktik. Dari total 875 tiket tugas pengujian yang ditangani oleh penulis dalam kurun waktu enam bulan (Juni 2026 hingga November 2026), tercatat sebanyak 430 tiket (49,1\%) merupakan laporan galat (\textit{Error/Bug}). Selain itu, tercatat sebanyak 130 tiket (14,9\%) berstatus \textit{Re-Open}. Tingginya persentase \textit{Re-Open} tersebut menegaskan bahwa perbaikan fitur pada sistem yang memiliki keterkaitan antar-modul yang tinggi (\textit{high coupling}) sangat rentan memicu galat regresi (\textit{regression defect}), di mana perbaikan suatu modul berpotensi merusak fungsionalitas modul lain yang telah stabil sebelumnya \cite{ammann2016}.
+
+Oleh karena itu, peran Software QA tidak hanya terbatas pada eksekusi pengujian fungsional dan pengujian regresi pada lingkungan \textit{staging}, melainkan juga memegang peranan krusial dalam operasional harian melalui penanganan kendala pengguna (\textit{user issue triage}) dan analisis akar masalah (\textit{Root Cause Analysis} / RCA) pada insiden di lingkungan produksi. Dalam alur \textit{user triage}, QA bertanggung jawab memvalidasi laporan keluhan dari pengguna untuk membedakan secara objektif apakah kendala yang dialami merupakan penolakan validasi sistem yang sah (\textit{business rule rejection}) atau merupakan galat teknis riil. Apabila kendala disebabkan oleh batasan validasi sistem, QA memberikan penjelasan solutif dengan bahasa non-teknis kepada pengguna; sedangkan jika terkonfirmasi sebagai galat riil, QA menyusun dokumentasi tiket uji yang dilengkapi langkah-langkah reproduksi (\textit{steps to reproduce}) yang presisi bagi tim pengembang.
+
+Selanjutnya, pada investigasi galat produksi, QA melakukan analisis dua arah (\textit{two-way diagnosis}) dengan menelusuri rekaman catatan galat server (\textit{log viewer}) untuk mengidentifikasi kelas eksepsi, berkas kode, dan nomor baris pemicu masalah (seperti \textit{Allowed Memory Size Exhausted, Maximum Execution Time Exceeded}, atau pelanggaran integritas basis data \textit{SQLSTATE}), memantau antrean *job* pada Laravel Horizon, serta memverifikasi konsistensi data aktual pada basis data. Melalui rangkaian aktivitas penjaminan mutu yang terstruktur dan komprehensif tersebut, stabilitas dan keandalan sistem OlshopERP dapat dipertahankan secara optimal.
+
+\section{Rumusan Masalah}
+
+Berdasarkan latar belakang yang telah dipaparkan, maka rumusan masalah dalam laporan kerja praktik ini adalah sebagai berikut:
+
+\begin{enumerate}[label=\alph*., leftmargin=*, itemsep=0pt]
+  \item Bagaimana merancang dan mengeksekusi strategi pengujian perangkat lunak, mencakup pengujian fungsional (\textit{functional testing}) dan pengujian regresi (\textit{regression testing}), pada platform OlshopERP untuk memastikan modul-modul kritis (\textit{Product, Order, Pricelist, Invoice}, dan \textit{Inventory}) berjalan stabil sesuai spesifikasi kebutuhan?
+  \item Bagaimana merancang dan menerapkan alur penanganan keluhan operasional pengguna (\textit{user issue triage}) yang efektif dalam memvalidasi kendala serta membedakan antara penolakan validasi aturan bisnis sistem dengan galat perangkat lunak riil?
+  \item Bagaimana melakukan investigasi teknis dan analisis akar masalah (\textit{Root Cause Analysis} / RCA) terhadap galat pada lingkungan produksi dengan memanfaatkan penelusuran log server, pemantauan antrean tugas latar belakang (\textit{Laravel Horizon}), dan verifikasi konsistensi data pada basis data?
+\end{enumerate}
+
+\section{Batasan Masalah}
+
+Untuk memfokuskan ruang lingkup pembahasan dalam laporan kerja praktik ini, ditetapkan batasan-batasan masalah sebagai berikut:
+
+\begin{enumerate}[label=\alph*., leftmargin=*, itemsep=0pt]
+  \item Pembahasan difokuskan secara murni pada ekosistem platform OlshopERP yang dikembangkan dan dikelola oleh \NamaPerusahaan.
+  \item Periode pelaksanaan kerja praktik dan rentang pengambilan data empiris pengujian dibatasi selama enam bulan masa magang, yaitu pada periode \PeriodeKP, dengan rekapitulasi data sebanyak 875 tiket penjaminan mutu pada sistem pelacak tiket Jira.
+  \item Ruang lingkup pengujian ditekankan pada pengujian fungsional berbasis kasus uji (\textit{test case-based functional testing}), pengujian regresi (\textit{regression testing}), penanganan pemilahan kendala pengguna (\textit{issue triage}), serta investigasi teknis galat produksi (\textit{Root Cause Analysis}). Laporan ini tidak mencakup pengujian keamanan siber tingkat lanjut (\textit{penetration testing}) maupun pengujian performa beban infrastruktur ekstrem (\textit{stress/load testing}).
+  \item Pengujian fungsional dan regresi dilaksanakan pada lingkungan pengujian (\textit{staging environment} pada \url{https://staging.olshoperp.com}), sedangkan observasi lingkungan produksi dilakukan secara terbatas melalui antarmuka pemantauan antrean, log server, dan akses basis data \textit{read-only} sesuai dengan protokol keamanan informasi perusahaan.
+\end{enumerate}
+
+\section{Tujuan}
+
+Pelaksanaan kerja praktik sebagai Software Quality Assurance pada proyek OlshopERP di \NamaPerusahaan\ memiliki tujuan utama sebagai berikut:
+
+\begin{itemize}[leftmargin=*, itemsep=0pt]
+  \item Menjamin kualitas, stabilitas fungsional, dan keandalan fitur-fitur pada modul kritis OlshopERP (\textit{Product, Order, Pricelist, Invoice}, dan \textit{SupplyChain}) melalui penyusunan skenario uji yang terstruktur serta eksekusi pengujian regresi secara berkala.
+  \item Mengoptimalkan efisiensi alur penanganan kendala pengguna (\textit{user issue triage}) dengan menyediakan mekanisme validasi yang tepat guna membedakan penolakan validasi sistem dari galat riil, sehingga meminimalkan eskalasi tiket yang tidak perlu ke tim pengembang.
+  \item Mempercepat proses penanganan dan pemulihan insiden sistem pada lingkungan produksi melalui penerapan metode analisis akar masalah (\textit{Root Cause Analysis} / RCA) yang menghubungkan jejak tumpukan galat (\textit{stack trace}) log server, metrik antrean tugas latar belakang pada Laravel Horizon, dan verifikasi integritas data pada basis data.
+\end{itemize}
+
+\section{Manfaat}
+
+Pelaksanaan kerja praktik ini diharapkan mampu memberikan kontribusi dan manfaat nyata bagi berbagai pihak yang terlibat, antara lain:
+
+\begin{itemize}[leftmargin=*, itemsep=0pt]
+  \item \textbf{Bagi Mahasiswa (Praktikan).} Mahasiswa memperoleh pengalaman praktis secara langsung dalam menerapkan metodologi penjaminan mutu perangkat lunak pada sistem berskala \textit{enterprise} dengan arsitektur modern (Laravel modular, Vue.js, dan Redis Horizon). Selain itu, mahasiswa dapat mengasah keterampilan investigasi teknis (\textit{troubleshooting} dan RCA) dalam menghadapi permasalahan sistem produksi nyata, serta melatih kemampuan komunikasi profesional dalam menjembatani kebutuhan bisnis pengguna dengan aspek teknis rekayasa perangkat lunak.
+  \item \textbf{Bagi Perusahaan (\NamaPerusahaan).} Laporan dan aktivitas penjaminan mutu ini membantu perusahaan meningkatkan stabilitas rilis aplikasi OlshopERP dengan teridentifikasinya 430 galat dan tuntasnya verifikasi 130 tiket berulang (\textit{Re-Open}) sebelum berdampak luas pada pengguna akhir. Penanganan keluhan yang terstruktur dan pelaporan galat yang dilengkapi identifikasi akar masalah juga secara nyata meringankan beban kerja tim pengembang sehingga waktu resolusi perbaikan sistem (\textit{Mean Time to Resolution}) menjadi lebih singkat.
+  \item \textbf{Bagi Institusi Pendidikan (Politeknik Elektronika Negeri Surabaya).} Memberikan wawasan empiris mengenai penerapan disiplin ilmu rekayasa perangkat lunak dan penjaminan mutu pada industri teknologi informasi modern, yang dapat menjadi bahan evaluasi dan pengayaan materi praktikum pada program studi D4 Teknik Informatika PENS. Selain itu, kegiatan ini memperkuat jalinan kemitraan strategis antara institusi pendidikan vokasi dengan dunia usaha dan dunia industri (DUDI).
+\end{itemize}
+
+\section{Sistematika Penulisan}
+
+Berikut sistematika penulisan pada laporan kerja praktik ini:
+
+\input{\SistematikaFile}
