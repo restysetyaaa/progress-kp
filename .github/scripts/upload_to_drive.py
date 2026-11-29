@@ -70,12 +70,13 @@ def upload_or_update_file(service, parent_id, local_file_path, target_name, over
 def main():
     creds_json = os.environ.get('GDRIVE_CREDENTIALS')
     parent_folder_id = os.environ.get('GDRIVE_FOLDER_ID')
+    target_file_id = os.environ.get('GDRIVE_FILE_ID')
     pdf_path = sys.argv[1] if len(sys.argv) > 1 else 'buku-kp-pens-latex/build/main_buku.pdf'
     tag_name = os.environ.get('GITHUB_REF_NAME', '')
     is_tag = os.environ.get('GITHUB_REF_TYPE') == 'tag'
     
-    if not creds_json or not parent_folder_id:
-        print("Error: GDRIVE_CREDENTIALS or GDRIVE_FOLDER_ID is missing!")
+    if not creds_json:
+        print("Error: GDRIVE_CREDENTIALS is missing!")
         sys.exit(1)
         
     if not os.path.exists(pdf_path):
@@ -83,13 +84,27 @@ def main():
         sys.exit(1)
 
     service = get_drive_service(creds_json)
+    media = MediaFileUpload(pdf_path, mimetype='application/pdf', resumable=True)
     
-    # 1. Selalu update Buku_KP_LATEST.pdf di root folder bimbingan
+    # 1. Update file Buku_KP_LATEST.pdf
     print("=== 1. SYNC LATEST VERSION (OVERWRITE) ===")
-    upload_or_update_file(service, parent_folder_id, pdf_path, 'Buku_KP_LATEST.pdf', overwrite=True)
+    if target_file_id:
+        print(f"Updating file directly via GDRIVE_FILE_ID: {target_file_id}...")
+        updated = service.files().update(
+            fileId=target_file_id,
+            media_body=media,
+            fields='id, name, webViewLink',
+            supportsAllDrives=True
+        ).execute()
+        print(f"Successfully updated! Link: {updated.get('webViewLink')}")
+    elif parent_folder_id:
+        upload_or_update_file(service, parent_folder_id, pdf_path, 'Buku_KP_LATEST.pdf', overwrite=True)
+    else:
+        print("Error: Neither GDRIVE_FILE_ID nor GDRIVE_FOLDER_ID is set!")
+        sys.exit(1)
     
     # 2. Jika triggered oleh Git Tag (misal: v1-bimbingan-bab1), buat snapshot di Arsip-Revisi
-    if is_tag and tag_name:
+    if is_tag and tag_name and parent_folder_id:
         print(f"=== 2. SNAPSHOT VERSION DETECTED (TAG: {tag_name}) ===")
         archive_folder_id = get_or_create_subfolder(service, parent_folder_id, 'Arsip-Revisi')
         archive_filename = f"Buku_KP_{tag_name}.pdf"
