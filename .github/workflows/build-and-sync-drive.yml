@@ -5,7 +5,7 @@ on:
     branches:
       - main
     tags:
-      - 'v*'       # Trigger snapshot saat membuat tag versi (misal: v1-bimbingan-bab1)
+      - "v*" # Trigger snapshot saat membuat tag versi (misal: v1-bimbingan-bab1)
   workflow_dispatch: # Memungkinkan trigger manual via tombol di tab GitHub Actions
 
 jobs:
@@ -16,20 +16,27 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Compile LaTeX Document (buku-kp-pens-latex)
-        uses: xu-cheng/latex-action@v3
-        with:
-          root_file: main_buku.tex
-          working_directory: buku-kp-pens-latex
-          latexmk_use_lualatex: false
-          latexmk_use_xelatex: false
-          extra_system_packages: "texlive-lang-other texlive-fonts-extra"
-          args: "-pdf -interaction=nonstopmode -synctex=1 -outdir=build"
+      - name: Install TeX Live & Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-fonts-extra \
+            texlive-lang-other \
+            latexmk
+
+      - name: Compile LaTeX Document
+        run: |
+          cd buku-kp-pens-latex
+          latexmk -pdf -interaction=nonstopmode -synctex=1 -outdir=build main_buku.tex
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install Google API Client
         run: |
