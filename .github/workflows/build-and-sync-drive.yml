@@ -1,0 +1,43 @@
+name: Build LaTeX & Sync Google Drive
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'       # Trigger snapshot saat membuat tag versi (misal: v1-bimbingan-bab1)
+  workflow_dispatch: # Memungkinkan trigger manual via tombol di tab GitHub Actions
+
+jobs:
+  build-and-sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Compile LaTeX Document (buku-kp-pens-latex)
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main_buku.tex
+          working_directory: buku-kp-pens-latex
+          latexmk_use_lualatex: false
+          latexmk_use_xelatex: false
+          extra_system_packages: "texlive-lang-other texlive-fonts-extra"
+          args: "-pdf -interaction=nonstopmode -synctex=1 -outdir=build"
+
+      - name: Set up Python
+        uses: setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Google API Client
+        run: |
+          pip install --upgrade google-api-python-client google-auth-httplib2 google-auth-oauthlib
+
+      - name: Sync PDF to Google Drive
+        env:
+          GDRIVE_CREDENTIALS: ${{ secrets.GDRIVE_CREDENTIALS }}
+          GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          python .github/scripts/upload_to_drive.py buku-kp-pens-latex/build/main_buku.pdf

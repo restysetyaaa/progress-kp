@@ -89,3 +89,25 @@ Agen AI di workspace ini memiliki akses referensi ke sumber data eksternal berik
 - **Jira & Logbook Kerja:** *(READ-ONLY)*
   - Riwayat pengujian spesifik milik Resty Setya Indrayani (OlshopERP) difilter berdasarkan nama/akun Jira sebagai *Reporter* atau *Executor*.
 - **Aset Gambar / Diagram:** Simpan gambar pendukung (screenshot RCA, dashboard Horizon, tabel test result, diagram alur triage bug) di folder `buku-kp-pens-latex/assets/` sebelum di-include ke LaTeX.
+
+---
+
+## 6. Alur Automasi Sync Google Drive & Protokol Snapshot Bimbingan (Best Practice)
+
+Workspace ini dilengkapi dengan GitHub Actions Workflow (`.github/workflows/build-and-sync-drive.yml`) yang otomatis mengompilasi LaTeX dan melakukan sinkronisasi ke folder Google Drive dosen: `Bimbingan KP - Resty` (`1K45Xex6l2DXjA2y-PBBgDXdXUvDBA8Cr`).
+
+### Kapan File Ditimpa vs Kapan Dibuat Salinan Arsip?
+1. **DITIMPA (`Buku_KP_LATEST.pdf` di root folder):**
+   - **Kapan:** Setiap kali melakukan `git push` normal ke branch `main`.
+   - **Tujuan:** Dosen pembimbing cukup memegang 1 link URL file ini untuk melihat hasil kompilasi buku versi terbaru kapan saja.
+2. **DIBUAT ARSIP PERMANEN (`Arsip-Revisi/Buku_KP_<tag>.pdf`):**
+   - **Kapan:** Setiap kali selesai bimbingan besar atau mencapai milestone penting dengan membuat Git Tag berawalan `v` (contoh: `git tag v1-bimbingan-bab1 && git push origin v1-bimbingan-bab1`).
+   - **Tujuan:** Menjaga coretan, komentar, dan catatan revisi dosen dari bimbingan sebelumnya agar **100% aman dan tidak hilang/tertimpa**.
+
+### DOs & DONTs bagi Agen AI & Pengembang
+- **DO:**
+  - Pastikan file LaTeX dapat di-compile tanpa error fatal sebelum melakukan commit dan push.
+  - Saat praktikan menyatakan *"Bab 1 sudah selesai dan siap diserahkan ke dosen untuk bimbingan pertama"*, instruksikan atau bantu buatkan git tag versi milestone (misal: `v1-draft-bab1`).
+- **DONT:**
+  - DILARANG menghapus atau mereplace isi subfolder `Arsip-Revisi/` di Google Drive.
+  - DILARANG mengubah konfigurasi ID Folder atau script `.github/scripts/upload_to_drive.py` tanpa persetujuan praktikan.
