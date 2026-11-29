@@ -30,21 +30,29 @@ def get_or_create_subfolder(service, parent_id, folder_name):
 def upload_or_update_file(service, parent_id, local_file_path, target_name, overwrite=True):
     media = MediaFileUpload(local_file_path, mimetype='application/pdf', resumable=True)
     
-    if overwrite:
-        query = f"'{parent_id}' in parents and name = '{target_name}' and trashed = false"
-        res = service.files().list(q=query, spaces='drive', fields='files(id, name)').execute()
-        files = res.get('files', [])
-        if files:
-            file_id = files[0]['id']
-            print(f"Updating existing file '{target_name}' (ID: {file_id})...")
-            updated_file = service.files().update(
-                fileId=file_id,
-                media_body=media,
-                fields='id, name, webViewLink'
-            ).execute()
-            print(f"Updated successfully: {updated_file.get('webViewLink')}")
-            return updated_file
+    # Cari apakah file sudah ada di folder target
+    query = f"'{parent_id}' in parents and name = '{target_name}' and trashed = false"
+    res = service.files().list(
+        q=query,
+        spaces='drive',
+        fields='files(id, name)',
+        supportsAllDrives=True,
+        includeItemsFromAllDrives=True
+    ).execute()
+    files = res.get('files', [])
     
+    if files:
+        file_id = files[0]['id']
+        print(f"Updating existing file '{target_name}' (ID: {file_id})...")
+        updated_file = service.files().update(
+            fileId=file_id,
+            media_body=media,
+            fields='id, name, webViewLink',
+            supportsAllDrives=True
+        ).execute()
+        print(f"Updated successfully: {updated_file.get('webViewLink')}")
+        return updated_file
+
     print(f"Uploading new file '{target_name}'...")
     file_metadata = {
         'name': target_name,
@@ -53,7 +61,8 @@ def upload_or_update_file(service, parent_id, local_file_path, target_name, over
     new_file = service.files().create(
         body=file_metadata,
         media_body=media,
-        fields='id, name, webViewLink'
+        fields='id, name, webViewLink',
+        supportsAllDrives=True
     ).execute()
     print(f"Uploaded successfully: {new_file.get('webViewLink')}")
     return new_file
