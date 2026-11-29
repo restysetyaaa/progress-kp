@@ -113,6 +113,15 @@ Setting LaTeX Workshop (`latex.tools`, `latex.recipes`, `latex.outDir`) bersifat
 
 > Semua project PENS LaTeX ini konsisten menggunakan folder `build/` sebagai output, sehingga satu config User Settings ini cukup untuk semua.
 
+## Automasi CI/CD & Sync Google Drive (Fitur Tambahan)
+
+Template di repository ini telah dilengkapi dengan pipeline **GitHub Actions** yang secara otomatis mengompilasi naskah LaTeX dan menyinkronkannya ke folder Google Drive dosen pembimbing setiap kali mahasiswa melakukan `git push`.
+
+- **Push ke `main`:** Otomatis memperbarui file `Buku_KP_LATEST.pdf` di Google Drive (link permanen untuk dosen).
+- **Push tag versi (`git tag v*`):** Otomatis membuat salinan arsip permanen di folder `Arsip-Revisi/` agar catatan revisi dosen dari bimbingan sebelumnya aman 100%.
+
+📖 **Panduan lengkap setup untuk digunakan mahasiswa lain:** [docs/AUTOMATION_GDRIVE_SYNC.md](../docs/AUTOMATION_GDRIVE_SYNC.md)
+
 ## Penggunaan
 
 ### 1. Isi Identitas di `config/variables.tex`
