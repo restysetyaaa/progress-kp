@@ -27,7 +27,7 @@ jobs:
           args: "-pdf -interaction=nonstopmode -synctex=1 -outdir=build"
 
       - name: Set up Python
-        uses: setup-python@v5
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
